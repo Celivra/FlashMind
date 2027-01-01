@@ -5,6 +5,10 @@ target/
 !**/src/test/**/target/
 run.sh
 run.bat
+!**/src/main/**/card/
+!**/src/main/**/deck/
+!**/src/main/**/user/
+
 
 ### STS ###
 .apt_generated

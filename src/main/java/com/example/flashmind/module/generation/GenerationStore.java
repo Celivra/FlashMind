@@ -1,64 +1,92 @@
 package com.example.flashmind.module.generation;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.example.flashmind.module.deck.DeckService;
+import org.springframework.context.annotation.Lazy;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.util.Comparator;
 import java.util.List;
-import java.util.UUID;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.springframework.http.HttpStatus.NOT_FOUND;
+import static com.example.flashmind.module.generation.Generation.*;
+import static org.springframework.http.HttpStatus.*;
 
+/** 生成记录由 MySQL 持久化，Jackson 只负责 result_data 的 JSON 转换。 */
 @Repository
 class GenerationStore {
-    private final Path root;
-    private final ObjectMapper mapper;
+    private final GenerationMapper records;
+    private final ObjectMapper json;
 
-    GenerationStore(@Value("${generation.directory:${user.home}/.flashmind/generations}") String directory,
-                    ObjectMapper mapper) {
-        this.root = Path.of(directory);
-        this.mapper = mapper;
+    private final DeckService deckService;
+
+    GenerationStore(GenerationMapper records, ObjectMapper json, @Lazy DeckService deckService) {
+        this.deckService = deckService;
+        this.records = records;
+        this.json = json;
     }
 
-    private Path folder(String owner) {
-        return root.resolve(java.util.HexFormat.of().formatHex(owner.getBytes(UTF_8)));
+    void requireOwnedDeck(long userId, long deckId) {
+        boolean owned = deckService.ownsDeck(userId, deckId);
+        if (!owned)
+            throw new ResponseStatusException(NOT_FOUND, "目标卡组不存在或无权访问");
     }
 
-    Generation get(String owner, UUID id) {
-        Path path = folder(owner).resolve(id + ".json");
-        if (Files.notExists(path)) throw new ResponseStatusException(NOT_FOUND, "生成记录不存在");
-        return mapper.readValue(path.toFile(), Generation.class);
+    /** 检查归属、插入记录、切换到生成中一起提交。调用 Gemini 前即释放锁。 */
+    @Transactional
+    public long start(long userId, long deckId, String text, Integer requested, String model) {
+        requireOwnedDeck(userId, deckId);
+        var row = new GenerationRecord();
+        row.userId = userId;
+        row.deckId = deckId;
+        row.sourceText = text;
+        row.requestedCount = requested;
+        row.modelName = model;
+        row.status = Status.PENDING;
+        records.insert(row);
+        transition(userId, row.id, Status.PENDING, Status.GENERATING, null, null);
+        return row.id;
     }
 
-    Generation put(String owner, Generation record) throws IOException {
-        Path dir = Files.createDirectories(folder(owner));
-        Path temp = Files.createTempFile(dir, "draft-", ".tmp");
-        try {
-            mapper.writeValue(temp.toFile(), record);
-            Files.move(temp, dir.resolve(record.id() + ".json"),
-                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            return record;
-        } finally {
-            Files.deleteIfExists(temp);
+    /** 条件更新防止重复完成任务。编辑与保存仅更新结果，不覆盖生成时间或模型输出数量。 */
+    void transition(long userId, long id, Status from, Status to, Result result, String error) {
+        var update = Wrappers.<GenerationRecord>update()
+                .eq("user_id", userId).eq("id", id).eq("status", from.code).set("status", to.code);
+        if (result != null) update.set("result_data", json.writeValueAsString(result));
+        if (from == Status.GENERATING) {
+            update.setSql("completed_at = CURRENT_TIMESTAMP")
+                    .set("generated_count", result == null ? 0 : result.cards().size())
+                    .set("error_message", error);
         }
+        if (records.update(null, update) != 1)
+            throw new ResponseStatusException(CONFLICT, "生成状态已变化，请刷新");
     }
 
-    List<Generation.Summary> history(String owner, int page, int size) throws IOException {
-        Path dir = folder(owner);
-        if (Files.notExists(dir)) return List.of();
-        try (var paths = Files.list(dir)) {
-            return paths.filter(p -> p.toString().endsWith(".json"))
-                    .map(p -> mapper.readValue(p.toFile(), Generation.class).summary())
-                    .sorted(Comparator.comparing(Generation.Summary::createdAt).reversed()
-                            .thenComparing(Generation.Summary::id))
-                    .skip((long) page * size).limit(size).toList();
-        }
+    Generation get(long userId, long id) {
+        return detail(
+                records.selectOne(
+                        Wrappers.<GenerationRecord>query()
+                                .eq("user_id", userId)
+                                .eq("id", id)
+                )
+        );
+    }
+
+    Generation lock(long userId, long id) {
+        return detail(records.lock(userId, id));
+    }
+
+    private Generation detail(GenerationRecord row) {
+        if (row == null) throw new ResponseStatusException(NOT_FOUND, "生成记录不存在");
+        Result result = row.resultData == null ? new Result(0, List.of()) : json.readValue(row.resultData, Result.class);
+        return new Generation(row.id, row.createdAt, row.sourceText, result.cards().size(), result.cards(),
+                result.version(), row.status, row.deckId, row.errorMessage, row.modelName,
+                row.requestedCount, row.generatedCount, row.completedAt);
+    }
+
+    List<Summary> history(long userId, int page, int size) {
+        return records.history(userId, (long) page * size, size).stream()
+                .map(r -> new Summary(r.id, r.createdAt, r.sourceText, r.generatedCount, r.status)).toList();
     }
 }

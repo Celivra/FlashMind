@@ -12,6 +12,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.databind.JsonNode;
 
+/** 封装 Gemini 请求与响应处理，具体的卡片格式由生成服务校验。 */
 @Service
 public class GeminiService {
 
@@ -35,6 +36,7 @@ public class GeminiService {
                 .build();
     }
 
+    String modelName() { return model; }
     /** 发送一次独立请求，返回模型回答的正文。 */
     public String chat(String input) {
         if (input == null || input.isBlank()) {
@@ -62,6 +64,7 @@ public class GeminiService {
         return extractAnswer(response);
     }
 
+    /** 仅接受已完成的响应，按返回顺序拼接模型输出中的文本片段。 */
     static String extractAnswer(JsonNode response) {
         if (response == null || !"completed".equals(response.path("status").asString(""))) {
             throw new IllegalStateException("Gemini 未完成本次请求");
