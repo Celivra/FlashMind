@@ -1,5 +1,7 @@
 package com.example.flashmind.config;
 
+import com.example.flashmind.common.Result;
+import tools.jackson.databind.ObjectMapper;
 import com.example.flashmind.module.user.security.JwtAuthFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
@@ -25,7 +27,7 @@ public class SecurityConfig {
     public PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter, ObjectMapper json) throws Exception {
         http.csrf(csrf -> csrf.disable())
                 .cors(cors -> {})
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -37,18 +39,18 @@ public class SecurityConfig {
                 )
                 // 未登录返回 401、无权限返回 403，前端才能据此跳登录页。
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint((req, res, e) -> writeJson(res, 401, "未登录或登录已过期"))
-                        .accessDeniedHandler((req, res, e) -> writeJson(res, 403, "无权访问"))
+                        .authenticationEntryPoint((req, res, e) -> writeJson(json, res, 401, "未登录或登录已过期"))
+                        .accessDeniedHandler((req, res, e) -> writeJson(json, res, 403, "无权访问"))
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 
-    private static void writeJson(HttpServletResponse response, int status, String message) throws IOException {
+    private static void writeJson(ObjectMapper json, HttpServletResponse response, int status, String message) throws IOException {
         response.setStatus(status);
         response.setContentType("application/json;charset=UTF-8");
         response.setCharacterEncoding("UTF-8");
-        response.getWriter().write("{\"code\":" + status + ",\"message\":\"" + message + "\",\"data\":null}");
+        response.getWriter().write(json.writeValueAsString(Result.fail(status, message)));
     }
 
     @Bean

@@ -14,6 +14,7 @@ import com.example.flashmind.module.deck.dto.DeckDtos.DeckUpdateRequest;
 import com.example.flashmind.module.deck.dto.DeckDtos.DeckVO;
 import com.example.flashmind.module.deck.entity.Deck;
 import com.example.flashmind.module.deck.mapper.DeckMapper;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,14 +69,26 @@ public class DeckServiceImpl extends ServiceImpl<DeckMapper, Deck> implements De
     @Override
     @Transactional
     public void delete(Long userId, Long deckId) {
-        mustOwn(userId, deckId);
-        // 先删子表，否则外键约束会让删除直接 500。
+        Deck deck = baseMapper.selectOne(new LambdaQueryWrapper<Deck>()
+                .eq(Deck::getId, deckId).last("FOR UPDATE"));
+        checkOwner(userId, deck);
+        // 复习记录同时引用进度和闪卡，闪卡又引用生成记录。
+        cardMapper.deleteDeckReviews(deckId);
+        cardMapper.deleteDeckProgress(deckId);
         cardMapper.delete(new LambdaQueryWrapper<Flashcard>().eq(Flashcard::getDeckId, deckId));
+        try {
+            baseMapper.deleteGenerations(deckId);
+        } catch (DataIntegrityViolationException ex) {
+            throw new BizException(409, "生成记录仍被其他数据引用，无法删除该卡组");
+        }
         removeById(deckId);
     }
 
     private Deck mustOwn(Long userId, Long deckId) {
-        Deck deck = getById(deckId);
+        return checkOwner(userId, getById(deckId));
+    }
+
+    private Deck checkOwner(Long userId, Deck deck) {
         if (deck == null) throw new BizException(404, "卡组不存在");
         if (!deck.getUserId().equals(userId)) throw new BizException(403, "无权访问该卡组");
         return deck;

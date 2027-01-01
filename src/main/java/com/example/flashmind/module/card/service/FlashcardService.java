@@ -88,8 +88,14 @@ public class FlashcardService extends ServiceImpl<FlashcardMapper, Flashcard> im
         return toVO(card);
     }
 
+    @Transactional
     public void delete(Long userId, Long cardId) {
-        mustOwnCard(userId, cardId);
+        Flashcard card = baseMapper.selectOne(new LambdaQueryWrapper<Flashcard>()
+                .eq(Flashcard::getId, cardId).last("FOR UPDATE"));
+        if (card == null) throw new BizException(404, "闪卡不存在");
+        mustOwnDeck(userId, card.getDeckId());
+        baseMapper.deleteReviews(cardId);
+        baseMapper.deleteProgress(cardId);
         removeById(cardId);
     }
 

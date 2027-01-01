@@ -90,7 +90,7 @@ async function saveCard() {
 }
 
 async function deleteCard(id) {
-    if (!confirm('确定删除这张闪卡？')) return;
+    if (!confirm('确定删除这张闪卡及其学习进度和复习记录？')) return;
     try {
         await api(`/api/cards/${id}`, { method: 'DELETE' });
         loadCards(currentPage);

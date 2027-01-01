@@ -1,27 +1,30 @@
-const API_BASE = 'http://localhost:8080';
+// dev.mjs 代理所有业务接口，Live Server 直接请求本机后端。
+const API_BASE = location.port === '5500' ? 'http://localhost:8080' : '';
 
 function getToken() { return localStorage.getItem('fm_token'); }
 
-async function fetchJson(url, options = {}) {
-  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+async function api(path, options = {}) {
+  const headers = new Headers(options.headers);
+  if (options.body != null && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
   const token = getToken();
-  if (token) headers['Authorization'] = 'Bearer ' + token;
+  if (token && path !== '/api/auth/login' && path !== '/api/auth/register') {
+    headers.set('Authorization', 'Bearer ' + token);
+  }
 
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(API_BASE + path, { ...options, headers });
   const body = await res.json().catch(() => null);
-
-  if (res.status === 401) {
-    clearSession();
-    if (!location.pathname.endsWith('login.html')) location.href = 'login.html';
+  if (res.status === 401 || body?.code === 401) {
+    if (token === getToken()) {
+      clearSession();
+      if (!location.pathname.endsWith('login.html')) location.href = 'login.html';
+    }
     throw new Error(body?.message || '登录已过期');
   }
-  if (!res.ok || !body) throw new Error(body?.message || '请求失败');
-  return body;
-}
-
-async function api(path, options = {}) {
-  const body = await fetchJson(API_BASE + path, options);
-  if (body.code !== 200) throw new Error(body.message || '请求失败');
+  if (!res.ok || body?.code !== 200) {
+    throw new Error(body?.message || '请求失败（HTTP ' + res.status + '）');
+  }
   return body.data;
 }
 

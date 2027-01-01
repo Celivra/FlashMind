@@ -90,7 +90,7 @@ async function saveDeck() {
 }
 
 async function deleteDeck(id) {
-    if (!confirm('确定删除该卡组？组内所有闪卡也会被删除。')) return;
+    if (!confirm('确定删除该卡组？组内闪卡、学习进度、复习记录和 AI 生成历史（含草稿）将一并删除。')) return;
     try {
         await api(`/api/decks/${id}`, { method: 'DELETE' });
         loadDecks(1);

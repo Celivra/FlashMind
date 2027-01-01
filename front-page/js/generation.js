@@ -75,15 +75,8 @@ function closeModal(){
 $('close').onclick=closeModal;
 modal.oncancel=e=>{e.preventDefault();closeModal()};
 window.onbeforeunload=e=>{if(dirty||busy){e.preventDefault();e.returnValue=true}};
-// Live Server 只托管静态文件。其他环境继续使用同源代理。
-const liveServer = ['http://127.0.0.1:5500', 'http://localhost:5500'].includes(location.origin);
-const generationApi = liveServer
- ? 'http://' + location.hostname + ':8080/api/generations'
- : '/api/generations';
-
-async function request(path='',method='GET',body){
- return fetchJson(generationApi+path,{method,body:JSON.stringify(body)});
-
+function request(path='',method='GET',body){
+ return api('/api/generations'+path,{method,body:JSON.stringify(body)});
 }
 async function run(fn){
  if(busy)return;

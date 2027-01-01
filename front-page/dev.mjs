@@ -1,22 +1,73 @@
-// node front-page/dev.mjs   本地同源代理，避免修改后端 CORS 配置。
-import {createServer,request} from 'node:http';
+// node front-page/dev.mjs
+import {createServer, request} from 'node:http';
 import {readFile} from 'node:fs/promises';
-const files = new Map();
-for (const page of ['generation','login','decks','cards']) files.set('/pages/'+page+'.html','text/html');
-for (const script of ['api','auth','generation','decks','cards']) files.set('/js/'+script+'.js','text/javascript');
-for (const style of ['generation','common']) files.set('/css/'+style+'.css','text/css');
-createServer(async(req,res)=>{
- const path=req.url.split('?')[0];
- if(path==='/'){res.writeHead(302,{Location:'/pages/generation.html'});return res.end()}
- if(/^\/api\/generations(?:\/\d+(?:\/(?:cards|save))?)?$/.test(path)){
-  const proxy=request({hostname:'127.0.0.1',port:process.env.BACKEND_PORT||8080,path:req.url,method:req.method,headers:req.headers,timeout:110000},r=>{
-   res.writeHead(r.statusCode,r.headers);r.pipe(res);
+import {pathToFileURL} from 'node:url';
+
+const host = '127.0.0.1';
+const assets = [
+  [/^\/pages\/[\w-]+\.html$/, 'text/html'],
+  [/^\/js\/[\w-]+\.js$/, 'text/javascript'],
+  [/^\/css\/[\w-]+\.css$/, 'text/css'],
+];
+
+function proxyApi(req, res, backendPort, timeout) {
+  const upstream = request({
+    hostname: host, port: backendPort, method: req.method, path: req.url,
+    headers: req.headers, timeout
+  }, response => {
+    res.writeHead(response.statusCode, response.headers);
+    response.on('error', () => res.destroy());
+    response.pipe(res);
   });
-  proxy.on('timeout',()=>proxy.destroy());
-  proxy.on('error',()=>{if(!res.headersSent)res.writeHead(502,{'Content-Type':'application/json'});res.end(JSON.stringify({message:'无法连接 FlashMind 后端，请检查 Spring Boot 服务。'}))});
-  return req.pipe(proxy);
- }
- if(!files.has(path)){res.writeHead(404);return res.end()}
- res.setHeader('Content-Type',files.get(path)+'; charset=utf-8');
- res.end(await readFile(new URL('.'+path,import.meta.url)));
-}).listen(5173,'127.0.0.1',()=>console.log('http://127.0.0.1:5173'));
+
+  function fail(code, message) {
+    if (res.destroyed || res.writableEnded) return;
+    if (res.headersSent) return res.destroy();
+    res.writeHead(code, {'Content-Type': 'application/json; charset=utf-8'});
+    res.end(JSON.stringify({code, message, data: null}));
+  }
+  upstream.on('timeout', () => {
+    fail(504, '后端响应超时，请稍后重试。');
+    upstream.destroy();
+  });
+  upstream.on('error', () => fail(502, '无法连接 FlashMind 后端，请检查 Spring Boot 服务。'));
+  res.on('close', () => upstream.destroy());
+  req.pipe(upstream);
+}
+
+export function createDevServer({backendPort = 8080, timeout = 110000} = {}) {
+  return createServer(async (req, res) => {
+    const path = req.url.split('?')[0];
+    res.setHeader('Cache-Control', 'no-store');
+    if (path.startsWith('/api/')) return proxyApi(req, res, backendPort, timeout);
+    if (!['GET', 'HEAD'].includes(req.method)) {
+      return res.writeHead(405, {Allow: 'GET, HEAD'}).end();
+    }
+    if (path === '/') return res.writeHead(302, {Location: '/pages/generation.html'}).end();
+    const asset = assets.find(([pattern]) => pattern.test(path));
+    if (!asset) return res.writeHead(404).end();
+    try {
+      const data = await readFile(new URL('.' + path, import.meta.url));
+      res.writeHead(200, {'Content-Type': asset[1] + '; charset=utf-8'});
+      res.end(data);
+    } catch (error) {
+      res.writeHead(error.code === 'ENOENT' ? 404 : 500).end();
+    }
+  });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const port = Number(process.env.PORT ?? 5173);
+  const backendPort = Number(process.env.BACKEND_PORT ?? 8080);
+  if (![port, backendPort].every(p => Number.isInteger(p) && p > 0 && p <= 65535)
+      || port === backendPort || port === 5500) {
+    console.error('PORT 和 BACKEND_PORT 须为不同的有效端口，前端 5500 预留给 Live Server。');
+    process.exit(1);
+  }
+  const server = createDevServer({backendPort});
+  server.on('error', error => {
+    console.error(error.code === 'EADDRINUSE' ? '端口 ' + port + ' 已被占用，请设置其他 PORT。' : error.message);
+    process.exitCode = 1;
+  });
+  server.listen(port, host, () => console.log('http://' + host + ':' + port + '  →  Spring Boot :' + backendPort));
+}

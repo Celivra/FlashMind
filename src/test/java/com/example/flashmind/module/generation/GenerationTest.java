@@ -1,5 +1,6 @@
 package com.example.flashmind.module.generation;
 
+import com.example.flashmind.common.GlobalExceptionHandler;
 import com.example.flashmind.module.card.CardBatchWriter;
 import com.example.flashmind.module.user.UserService;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -59,19 +60,20 @@ class GenerationTest {
             var principal = attrs.getRequest().getUserPrincipal();
             return principal == null ? 0L : Long.parseLong(principal.getName());
         });
-        mvc = MockMvcBuilders.standaloneSetup(new GenerationController(service, store, users)).build();
+        mvc = MockMvcBuilders.standaloneSetup(new GenerationController(service, store, users))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
     @Test
     void lifecycle() throws Exception {
         var result = mvc.perform(post(BASE).principal(() -> "1").contentType("application/json").content(CREATE))
                 .andExpect(status().isCreated()).andReturn().getResponse();
-        var created = mapper.readTree(result.getContentAsByteArray());
+        var created = mapper.readTree(result.getContentAsByteArray()).get("data");
         assertEquals("DRAFT", created.get("status").asString());
         assertEquals(" 水的化学式是H2O。 ", created.get("source").asString());
         assertEquals("test", created.get("modelName").asString());
         assertFalse(created.get("completedAt").isNull());
-        String path = BASE + "/" + mapper.readTree(result.getContentAsByteArray()).get("id").asString();
+        String path = BASE + "/" + created.get("id").asString();
         mvc.perform(get(path).principal(() -> "2")).andExpect(status().isNotFound());
         mvc.perform(get(path).principal(() -> "1")).andExpect(status().isOk());
         String edit = """
@@ -107,7 +109,7 @@ class GenerationTest {
     void rejectsSaveAfterDeckTransfer() throws Exception {
         var response = mvc.perform(post(BASE).principal(() -> "1").contentType("application/json").content(CREATE))
                 .andExpect(status().isCreated()).andReturn().getResponse();
-        long id = mapper.readTree(response.getContentAsByteArray()).get("id").asLong();
+        long id = mapper.readTree(response.getContentAsByteArray()).get("data").get("id").asLong();
         assertEquals(1, jdbc.update("UPDATE deck SET user_id = 2 WHERE id = 10"));
         mvc.perform(post(BASE + "/" + id + "/save").principal(() -> "1")
                         .contentType("application/json").content("{\"version\":1}"))
@@ -127,7 +129,7 @@ class GenerationTest {
                     .andExpect(status().isBadGateway());
         }
         var history = mvc.perform(get(BASE).principal(() -> "1")).andExpect(status().isOk()).andReturn().getResponse();
-        var rows = mapper.readTree(history.getContentAsByteArray());
+        var rows = mapper.readTree(history.getContentAsByteArray()).get("data");
         assertEquals(3, rows.size());
         assertEquals("FAILED", rows.get(0).get("status").asString());
     }
