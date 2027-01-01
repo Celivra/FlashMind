@@ -1,7 +1,10 @@
 // node front-page/dev.mjs   本地同源代理，避免修改后端 CORS 配置。
 import {createServer,request} from 'node:http';
 import {readFile} from 'node:fs/promises';
-const files=new Map([['/pages/generation.html','text/html'],['/js/generation.js','text/javascript'],['/css/generation.css','text/css']]);
+const files = new Map();
+for (const page of ['generation','login','decks','cards']) files.set('/pages/'+page+'.html','text/html');
+for (const script of ['api','auth','generation','decks','cards']) files.set('/js/'+script+'.js','text/javascript');
+for (const style of ['generation','common']) files.set('/css/'+style+'.css','text/css');
 createServer(async(req,res)=>{
  const path=req.url.split('?')[0];
  if(path==='/'){res.writeHead(302,{Location:'/pages/generation.html'});return res.end()}

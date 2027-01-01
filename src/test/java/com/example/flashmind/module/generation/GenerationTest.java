@@ -1,8 +1,9 @@
 package com.example.flashmind.module.generation;
 
 import com.example.flashmind.module.card.CardBatchWriter;
-import com.example.flashmind.module.deck.DeckService;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import com.example.flashmind.module.user.UserService;
+import org.springframework.jdbc.core.JdbcTemplate;
+import static org.mockito.Mockito.mock;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import static org.mockito.Mockito.when;
@@ -34,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "INSERT INTO deck (id, user_id, name) VALUES (10, 1, '生成测试')"
 })
 class GenerationTest {
-    @MockitoBean DeckService deckService;
+    @Autowired JdbcTemplate jdbc;
     @Autowired GenerationStore store;
     private static final String BASE = "/api/generations";
     private static final String CREATE = "{\"text\":\" 水的化学式是H2O。 \",\"count\":1,\"deckId\":10}";
@@ -52,12 +53,13 @@ class GenerationTest {
             }
         };
         var service = new GenerationService(gemini, store, mapper, beans.getBeanProvider(CardBatchWriter.class));
-        when(deckService.ownsDeck(1, 10)).thenReturn(true);
-        mvc = MockMvcBuilders.standaloneSetup(new GenerationController(service, store, () -> {
+        var users = mock(UserService.class);
+        when(users.getUserId()).thenAnswer(invocation -> {
             var attrs = (ServletRequestAttributes) RequestContextHolder.currentRequestAttributes();
             var principal = attrs.getRequest().getUserPrincipal();
-            return principal == null ? 0 : Long.parseLong(principal.getName());
-        })).build();
+            return principal == null ? 0L : Long.parseLong(principal.getName());
+        });
+        mvc = MockMvcBuilders.standaloneSetup(new GenerationController(service, store, users)).build();
     }
 
     @Test
@@ -106,7 +108,7 @@ class GenerationTest {
         var response = mvc.perform(post(BASE).principal(() -> "1").contentType("application/json").content(CREATE))
                 .andExpect(status().isCreated()).andReturn().getResponse();
         long id = mapper.readTree(response.getContentAsByteArray()).get("id").asLong();
-        when(deckService.ownsDeck(1, 10)).thenReturn(false);
+        assertEquals(1, jdbc.update("UPDATE deck SET user_id = 2 WHERE id = 10"));
         mvc.perform(post(BASE + "/" + id + "/save").principal(() -> "1")
                         .contentType("application/json").content("{\"version\":1}"))
                 .andExpect(status().isNotFound());

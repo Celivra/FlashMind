@@ -1,0 +1,38 @@
+package com.example.flashmind.module.generation;
+
+import com.example.flashmind.module.user.security.JwtUtil;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.web.FilterChainProxy;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+class GenerationJwtTest {
+    @Autowired WebApplicationContext context;
+    @Autowired FilterChainProxy security;
+    @Autowired JwtUtil jwt;
+    @MockitoBean GenerationMapper records;
+
+    @Test
+    void historyUsesVerifiedTokenAndClearsIdentityBetweenRequests() throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(security).build();
+        String path = "/api/generations";
+        for (long id : new long[]{7, 8}) {
+            String token = jwt.generate(id, "user" + id);
+            mvc.perform(get(path).header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk());
+            verify(records).history(id, 0, 20);
+        }
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).header("Authorization", "Bearer invalid"))
+                .andExpect(status().isUnauthorized());
+        verifyNoMoreInteractions(records);
+    }
+}

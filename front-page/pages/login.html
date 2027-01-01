@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>FlashMind 登录</title>
+  <link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+  <div class="auth-container">
+    <h1>FlashMind</h1>
+    <div class="tabs">
+      <button class="tab active" id="tab-login">登录</button>
+      <button class="tab" id="tab-register">注册</button>
+    </div>
+
+    <form id="form-login">
+      <input type="text" id="login-username" placeholder="用户名" required>
+      <input type="password" id="login-password" placeholder="密码" required>
+      <button type="submit" class="btn-primary">登录</button>
+    </form>
+
+    <form id="form-register" style="display:none">
+      <input type="text" id="reg-username" placeholder="用户名（3-50位）" required>
+      <input type="password" id="reg-password" placeholder="密码（至少6位）" required>
+      <input type="text" id="reg-nickname" placeholder="昵称（可选）">
+      <input type="email" id="reg-email" placeholder="邮箱（可选）">
+      <button type="submit" class="btn-primary">注册</button>
+    </form>
+
+    <p id="msg" class="msg"></p>
+  </div>
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+</body>
+</html>

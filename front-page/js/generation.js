@@ -1,5 +1,8 @@
 'use strict';
+requireLogin();
 const $ = id => document.getElementById(id);
+const initialDeck = new URLSearchParams(location.search).get('deckId');
+if (/^[1-9][0-9]*$/.test(initialDeck)) $('deck').value = initialDeck;
 const icons = {
  bolt:'M14 2 4 14h7l-1 8 10-12h-7Z',
  history:'M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v5l3 2',
@@ -79,10 +82,8 @@ const generationApi = liveServer
  : '/api/generations';
 
 async function request(path='',method='GET',body){
- const res=await fetch(generationApi+path,{method,credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
- const data=await res.json().catch(()=>null);
- if(!res.ok||!data)throw Error(data?.message||'请求失败，请检查后端服务（'+res.status+'）');
- return data;
+ return fetchJson(generationApi+path,{method,body:JSON.stringify(body)});
+
 }
 async function run(fn){
  if(busy)return;

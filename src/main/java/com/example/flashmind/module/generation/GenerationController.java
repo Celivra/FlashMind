@@ -1,8 +1,6 @@
 package com.example.flashmind.module.generation;
 
 import com.example.flashmind.module.user.UserService;
-import org.springframework.context.annotation.Lazy;
-import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -26,7 +24,7 @@ public class GenerationController {
 
     private final UserService userService;
 
-    GenerationController(GenerationService service, GenerationStore store, @Lazy UserService userService) {
+    GenerationController(GenerationService service, GenerationStore store, UserService userService) {
         this.userService = userService;
         this.service = service;
         this.store = store;
@@ -34,15 +32,9 @@ public class GenerationController {
 
     /** 所有生成接口统一从用户模块获取身份。 */
     private long owner() {
-//        long id = userService.getUserId();
-        long id = 1l;
-        if (id < 0) throw new ResponseStatusException(UNAUTHORIZED, "请先登录");
+        long id = userService.getUserId();
+        if (id <= 0) throw new ResponseStatusException(UNAUTHORIZED, "请先登录");
         return id;
-    }
-
-    @ExceptionHandler(NoSuchBeanDefinitionException.class)
-    ResponseEntity<Map<String, String>> missingModule() {
-        return ResponseEntity.status(SERVICE_UNAVAILABLE).body(Map.of("message", "用户或卡组模块尚未接入"));
     }
 
     /** 根据学习文本创建草稿，未指定数量时默认生成 5 张。 */

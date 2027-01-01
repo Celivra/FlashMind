@@ -1,7 +1,6 @@
 package com.example.flashmind.module.generation;
 
 import com.example.flashmind.module.deck.DeckService;
-import org.springframework.context.annotation.Lazy;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,16 +20,14 @@ class GenerationStore {
 
     private final DeckService deckService;
 
-    GenerationStore(GenerationMapper records, ObjectMapper json, @Lazy DeckService deckService) {
+    GenerationStore(GenerationMapper records, ObjectMapper json, DeckService deckService) {
         this.deckService = deckService;
         this.records = records;
         this.json = json;
     }
 
     void requireOwnedDeck(long userId, long deckId) {
-//        boolean owned = deckService.ownsDeck(userId, deckId);
-        boolean owned = true;
-        if (!owned)
+        if (!deckService.ownsDeck(userId, deckId))
             throw new ResponseStatusException(NOT_FOUND, "目标卡组不存在或无权访问");
     }
 

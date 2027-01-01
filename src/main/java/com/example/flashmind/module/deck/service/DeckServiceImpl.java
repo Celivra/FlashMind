@@ -1,0 +1,87 @@
+package com.example.flashmind.module.deck.service;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.example.flashmind.module.deck.DeckService;
+import com.example.flashmind.common.BizException;
+import com.example.flashmind.common.PageQuery;
+import com.example.flashmind.common.PageResult;
+import com.example.flashmind.module.card.entity.Flashcard;
+import com.example.flashmind.module.card.mapper.FlashcardMapper;
+import com.example.flashmind.module.deck.dto.DeckDtos.DeckCreateRequest;
+import com.example.flashmind.module.deck.dto.DeckDtos.DeckUpdateRequest;
+import com.example.flashmind.module.deck.dto.DeckDtos.DeckVO;
+import com.example.flashmind.module.deck.entity.Deck;
+import com.example.flashmind.module.deck.mapper.DeckMapper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class DeckServiceImpl extends ServiceImpl<DeckMapper, Deck> implements DeckService {
+    @Override
+    public boolean ownsDeck(long userId, long deckId) {
+        return baseMapper.selectOne(new LambdaQueryWrapper<Deck>()
+                .select(Deck::getId)
+                .eq(Deck::getId, deckId)
+                .eq(Deck::getUserId, userId)
+                .last("FOR UPDATE")) != null;
+    }
+
+    private final FlashcardMapper cardMapper;
+
+    public DeckServiceImpl(FlashcardMapper cardMapper) { this.cardMapper = cardMapper; }
+
+    @Override
+    public DeckVO create(Long userId, DeckCreateRequest req) {
+        Deck deck = new Deck();
+        deck.setUserId(userId);
+        deck.setName(req.name().strip());
+        deck.setDescription(req.description());
+        save(deck);
+        return toVO(deck);
+    }
+
+    @Override
+    public PageResult<DeckVO> page(Long userId, PageQuery query) {
+        Page<Deck> page = page(new Page<>(query.page(), query.size()),
+                new LambdaQueryWrapper<Deck>().eq(Deck::getUserId, userId)
+                        .orderByDesc(Deck::getUpdatedAt));
+        return new PageResult<>(page.getTotal(), query.page(), query.size(),
+                page.getRecords().stream().map(this::toVO).toList());
+    }
+
+    @Override
+    public DeckVO detail(Long userId, Long deckId) {
+        return toVO(mustOwn(userId, deckId));
+    }
+
+    @Override
+    public DeckVO update(Long userId, Long deckId, DeckUpdateRequest req) {
+        Deck deck = mustOwn(userId, deckId);
+        deck.setName(req.name().strip());
+        deck.setDescription(req.description());
+        updateById(deck);
+        return toVO(deck);
+    }
+
+    @Override
+    @Transactional
+    public void delete(Long userId, Long deckId) {
+        mustOwn(userId, deckId);
+        // 先删子表，否则外键约束会让删除直接 500。
+        cardMapper.delete(new LambdaQueryWrapper<Flashcard>().eq(Flashcard::getDeckId, deckId));
+        removeById(deckId);
+    }
+
+    private Deck mustOwn(Long userId, Long deckId) {
+        Deck deck = getById(deckId);
+        if (deck == null) throw new BizException(404, "卡组不存在");
+        if (!deck.getUserId().equals(userId)) throw new BizException(403, "无权访问该卡组");
+        return deck;
+    }
+
+    private DeckVO toVO(Deck d) {
+        return new DeckVO(d.getId(), d.getName(), d.getDescription(), d.getCreatedAt(), d.getUpdatedAt());
+    }
+}

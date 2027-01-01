@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>闪卡管理 - FlashMind</title>
+  <link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">FlashMind</span>
+    <a href="decks.html" class="btn-link">← 返回卡组</a>
+    <span id="deck-title"></span>
+  </header>
+
+  <main class="container">
+    <div class="section-head">
+      <h2>闪卡列表</h2>
+      <a id="generate-cards" class="btn-link">AI 生成闪卡</a>
+      <button class="btn-primary" onclick="openCardModal()">+ 新建闪卡</button>
+    </div>
+    <div id="card-list"></div>
+    <div id="card-pagination" class="pagination"></div>
+  </main>
+
+  <div id="card-modal" class="modal-mask" style="display:none">
+    <div class="modal modal-wide">
+      <h3 id="card-modal-title">新建闪卡</h3>
+      <input type="hidden" id="card-id">
+      <textarea id="card-question" placeholder="问题（正面）" rows="4"></textarea>
+      <textarea id="card-answer" placeholder="答案（背面）" rows="6"></textarea>
+      <div class="modal-actions">
+        <button class="btn-primary" onclick="saveCard()">保存</button>
+        <button class="btn-link" onclick="closeCardModal()">取消</button>
+      </div>
+      <p id="card-msg" class="msg"></p>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/cards.js"></script>
+</body>
+</html>
