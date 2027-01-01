@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>AI 闪卡生成器 · FlashMind</title>
+    <link rel="stylesheet" href="../css/generation.css">
+    <script defer src="../js/generation.js"></script>
+</head>
+<body>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <header><nav><a href="generation.html" class="brand"><span class="logo"><i data-icon="bolt"></i></span>FlashMind</a>
+    <button id="history"><i data-icon="history"></i>生成历史</button><span class="divider"></span><button id="help" aria-label="使用帮助"><i data-icon="help"></i></button></nav></header>
+    <main>
+        <section class="hero">
+            <div><div class="eyebrow"><i data-icon="stars"></i> AI POWERED</div>
+            <h1>AI 闪卡生成器</h1><p>粘贴学习资料，让 AI 将知识点转化为问答闪卡。</p></div>
+            <svg class="art" viewBox="0 0 480 240" aria-hidden="true">
+            <defs>
+            <linearGradient id="face" x2=".83" y2="1"><stop stop-color="#f1eaff"/><stop offset=".27" stop-color="#c6adff"/><stop offset=".68" stop-color="#8f63fa"/><stop offset="1" stop-color="#6135ed"/></linearGradient>
+            <linearGradient id="back" x2=".9" y2=".9"><stop stop-color="#5b60df"/><stop offset="1" stop-color="#242464"/></linearGradient>
+            <linearGradient id="edge" x2="0" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#b39aff"/></linearGradient>
+            <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="7"/></filter>
+            <path id="spark" d="M0 -15Q1 -1 11 0Q1 1 0 15Q-1 1 -11 0Q-1 -1 0 -15" fill="#fff"/>
+            <rect id="card" width="122" height="152" rx="17"/>
+            </defs>
+            <g fill="none" stroke="#c8baff" stroke-opacity=".48" transform="rotate(-13 240 125)"><ellipse cx="240" cy="125" rx="207" ry="53"/><ellipse cx="240" cy="125" rx="229" ry="66" stroke-dasharray="2 6"/></g>
+            <g stroke-width="2" stroke-linejoin="round">
+            <g transform="translate(241 32) rotate(22 61 76)" stroke="#999eff" fill="url(#back)"><use href="#card"/><use href="#card" y="-5"/></g>
+            <g transform="translate(195 39) rotate(5 61 76)" stroke="#d8bbff" fill="#8254ec"><use href="#card"/><use href="#card" y="-5" fill="url(#face)"/></g>
+            <g transform="translate(150 55) rotate(-14 61 76) skewX(-4)" stroke="url(#edge)">
+            <use href="#card" fill="#512fce"/><use href="#card" y="-6" fill="url(#face)"/>
+            <rect x="7" y="1" width="108" height="138" rx="12" fill="none" opacity=".36"/>
+            <path id="flash" d="M76 22L31 77H57L47 116L94 58H67Z" stroke="#fff" fill="white" stroke-width="5"/>
+            <use href="#flash" filter="url(#glow)"/>
+            </g></g>
+            <path d="M39 176C59 211 253 183 363 128" fill="none" stroke="#fff" opacity=".7"/>
+            <use href="#spark" x="117" y="78"/><use href="#spark" x="385" y="134"/><use href="#spark" transform="translate(326 204) scale(.6)"/><use href="#spark" transform="translate(191 26) scale(.55)"/>
+            </svg>
+        </section>
+        <form id="generate" class="panel">
+            <section class="editor"><div class="row"><h2><i data-icon="text"></i>学习文本</h2><button type="button" id="sample"><i data-icon="bulb"></i>填入示例</button></div>
+                <div class="inputBox"><textarea id="source" maxlength="20000" required aria-label="学习文本" placeholder="在这里粘贴笔记、课本段落或任意学习内容…"></textarea>
+                <div class="row"><button type="button" id="clear"><i data-icon="trash"></i>清空</button><small><span id="length">0</span> / 20,000</small></div></div>
+            </section>
+            <section class="settings"><h2><i data-icon="sliders"></i>生成设置</h2>
+                <label for="deck">目标卡组 ID</label><div class="deck"><i data-icon="deck"></i><input id="deck" required inputmode="numeric" pattern="[1-9][0-9]*" placeholder="输入已有卡组的 ID"></div>
+                <label for="count">生成数量 <small>1 – 30 张</small></label>
+                <div class="amount"><button type="button">5</button><button type="button">10</button><button type="button">15</button><button type="button">20</button><input id="count" aria-label="自定义生成数量" placeholder="自定义" type="number" min="1" max="30"></div>
+                <button class="primary" id="submit"><i data-icon="stars"></i>生成闪卡</button>
+            </section>
+        </form>
+        <div class="foot"><i data-icon="stars"></i> Powered by Gemini</div>
+    </main>
+    <dialog id="modal"><div class="row"><h2 id="title"></h2><button aria-label="关闭" id="close">×</button></div><div id="content"></div><div id="actions"></div></dialog>
+    <div id="toast" role="status" hidden></div>
+</body>
+</html>

@@ -37,3 +37,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Local MySQL credentials
+/db-local.properties
