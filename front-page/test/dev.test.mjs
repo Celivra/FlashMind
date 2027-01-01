@@ -4,6 +4,7 @@ import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {createDevServer} from '../dev.mjs';
 
+// 由系统分配空闲端口，测试结束后关闭服务，避免影响正在运行的开发服务器。
 async function listen(t, server) {
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');

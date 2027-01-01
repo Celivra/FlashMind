@@ -3,13 +3,15 @@
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>AI 闪卡生成器 · FlashMind</title>
-    <link rel="stylesheet" href="../css/generation.css">
+    <link rel="stylesheet" href="../css/theme.css">
+  <script defer src="../js/theme.js"></script>
+  <link rel="stylesheet" href="../css/generation.css">
     <script defer src="../js/api.js"></script>
     <script defer src="../js/generation.js"></script>
 </head>
 <body>
     <canvas id="sky" aria-hidden="true"></canvas>
-    <header><nav><a href="generation.html" class="brand"><span class="logo"><i data-icon="bolt"></i></span>FlashMind</a>
+    <header><nav><a href="decks.html" class="brand"><span class="logo"><i data-icon="bolt"></i></span>FlashMind</a>
     <button id="history"><i data-icon="history"></i>生成历史</button><span class="divider"></span><button id="help" aria-label="使用帮助"><i data-icon="help"></i></button></nav></header>
     <main>
         <section class="hero">
@@ -38,6 +40,7 @@
             <use href="#spark" x="117" y="78"/><use href="#spark" x="385" y="134"/><use href="#spark" transform="translate(326 204) scale(.6)"/><use href="#spark" transform="translate(191 26) scale(.55)"/>
             </svg>
         </section>
+        <!-- 学习文本与生成设置一起提交，生成结果先作为草稿预览。 -->
         <form id="generate" class="panel">
             <section class="editor"><div class="row"><h2><i data-icon="text"></i>学习文本</h2><button type="button" id="sample"><i data-icon="bulb"></i>填入示例</button></div>
                 <div class="inputBox"><textarea id="source" maxlength="20000" required aria-label="学习文本" placeholder="在这里粘贴笔记、课本段落或任意学习内容…"></textarea>
@@ -52,6 +55,7 @@
         </form>
         <div class="foot"><i data-icon="stars"></i> Powered by Gemini</div>
     </main>
+    <!-- 历史、预览和帮助共用对话框，每次打开时重新填充内容与按钮。 -->
     <dialog id="modal"><div class="row"><h2 id="title"></h2><button aria-label="关闭" id="close">×</button></div><div id="content"></div><div id="actions"></div></dialog>
     <div id="toast" role="status" hidden></div>
 </body>

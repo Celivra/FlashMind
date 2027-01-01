@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/** 按卡组管理闪卡，也支持通过生成记录查询已保存的卡片。用户身份取自登录上下文。 */
 @RestController
 @RequestMapping("/api")
 public class FlashcardController {

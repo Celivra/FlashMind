@@ -18,10 +18,12 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/** 按当前用户限定卡组查询范围，修改和删除前校验目标卡组的所有者。 */
 @Service
 public class DeckServiceImpl extends ServiceImpl<DeckMapper, Deck> implements DeckService {
     @Override
     public boolean ownsDeck(long userId, long deckId) {
+        // 调用方的事务结束前锁定该卡组，防止检查通过后归属发生变化。
         return baseMapper.selectOne(new LambdaQueryWrapper<Deck>()
                 .select(Deck::getId)
                 .eq(Deck::getId, deckId)
@@ -76,6 +78,7 @@ public class DeckServiceImpl extends ServiceImpl<DeckMapper, Deck> implements De
         cardMapper.deleteDeckReviews(deckId);
         cardMapper.deleteDeckProgress(deckId);
         cardMapper.delete(new LambdaQueryWrapper<Flashcard>().eq(Flashcard::getDeckId, deckId));
+        // 若其他卡组仍引用这些生成记录，保留外键约束并回滚本次删除。
         try {
             baseMapper.deleteGenerations(deckId);
         } catch (DataIntegrityViolationException ex) {

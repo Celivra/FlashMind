@@ -20,6 +20,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.io.IOException;
 import java.util.List;
 
+/** 登录和注册允许匿名访问，其他业务请求由 JWT 过滤器逐次认证。 */
 @Configuration
 public class SecurityConfig {
 

@@ -2,21 +2,27 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>我的卡组 - FlashMind</title>
+  <link rel="stylesheet" href="../css/theme.css">
+  <script defer src="../js/theme.js"></script>
   <link rel="stylesheet" href="../css/common.css">
 </head>
 <body>
-  <header class="topbar">
-    <span class="brand">FlashMind</span>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <header><nav>
+    <a href="decks.html" class="brand"><span class="logo"><i data-icon="bolt"></i></span>FlashMind</a>
+    <a class="btn-link" href="generation.html"><i data-icon="stars"></i>AI 生成</a>
     <span id="user-info"></span>
     <button id="btn-logout" class="btn-link">退出登录</button>
-  </header>
+  </nav></header>
 
   <main class="container">
     <div class="section-head">
-      <h2>我的卡组</h2>
+      <div class="heading"><h2>我的卡组</h2></div>
       <button class="btn-primary" onclick="openCreateModal()">+ 新建卡组</button>
     </div>
+    <!-- 卡组列表和分页控件由 decks.js 根据同一个分页响应渲染。 -->
     <div id="deck-list" class="card-grid"></div>
     <div id="deck-pagination" class="pagination"></div>
   </main>
@@ -26,8 +32,8 @@
     <div class="modal">
       <h3 id="deck-modal-title">新建卡组</h3>
       <input type="hidden" id="deck-id">
-      <input type="text" id="deck-name" placeholder="卡组名称" maxlength="100">
-      <textarea id="deck-desc" placeholder="简介（可选）" rows="3"></textarea>
+      <input type="text" id="deck-name" aria-label="卡组名称" placeholder="卡组名称" maxlength="100">
+      <textarea id="deck-desc" aria-label="简介（可选）" placeholder="简介（可选）" rows="3"></textarea>
       <div class="modal-actions">
         <button class="btn-primary" onclick="saveDeck()">保存</button>
         <button class="btn-link" onclick="closeModal()">取消</button>

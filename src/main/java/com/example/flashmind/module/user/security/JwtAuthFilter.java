@@ -14,6 +14,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.List;
 
+/** 验证请求头中的 Bearer 令牌，同时为 Spring Security 和业务层设置当前用户。 */
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
     private final JwtUtil jwtUtil;
@@ -36,6 +37,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                         String.valueOf(userId), null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
                 SecurityContextHolder.getContext().setAuthentication(auth);
             } catch (Exception ignored) {
+                // 解析失败时清除残留身份，由后续安全规则决定请求能否匿名访问。
                 LoginUserHolder.clear();
             }
         }

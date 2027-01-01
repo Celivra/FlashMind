@@ -12,6 +12,7 @@ import com.example.flashmind.module.user.security.LoginUserHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+/** 处理注册、登录及资料维护，密码校验和编码统一交给 PasswordEncoder。 */
 @Service
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService {
     @Override
@@ -50,6 +51,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     public LoginResponse login(LoginRequest req) {
         User user = getOne(new LambdaQueryWrapper<User>().eq(User::getUsername, req.username()));
+        // 账号不存在与密码错误共用提示，避免透露用户名是否已注册。
         if (user == null || !passwordEncoder.matches(req.password(), user.getPassword()))
             throw new BizException(401, "用户名或密码错误");
         if (user.getStatus() == null || user.getStatus() != 1) throw new BizException(403, "账号已被禁用");
@@ -72,6 +74,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (req.email() != null) {
             String email = normalizeEmail(req.email());
             if (email != null) {
+                // 修改邮箱时排除本人，保留原邮箱也允许提交。
                 Long c = count(new LambdaQueryWrapper<User>().eq(User::getEmail, email).ne(User::getId, userId));
                 if (c > 0) throw new BizException("邮箱已被使用");
             }

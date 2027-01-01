@@ -4,12 +4,14 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
 const host = '127.0.0.1';
+// 仅向浏览器提供页面、脚本和样式，避免暴露开发脚本和测试文件。
 const assets = [
   [/^\/pages\/[\w-]+\.html$/, 'text/html'],
   [/^\/js\/[\w-]+\.js$/, 'text/javascript'],
   [/^\/css\/[\w-]+\.css$/, 'text/css'],
 ];
 
+// 流式转发请求和响应，保留原始查询参数、认证头和后端状态码。
 function proxyApi(req, res, backendPort, timeout) {
   const upstream = request({
     hostname: host, port: backendPort, method: req.method, path: req.url,
@@ -22,6 +24,7 @@ function proxyApi(req, res, backendPort, timeout) {
 
   function fail(code, message) {
     if (res.destroyed || res.writableEnded) return;
+    // 响应已开始后不能再发送 JSON 错误体，直接终止不完整的响应。
     if (res.headersSent) return res.destroy();
     res.writeHead(code, {'Content-Type': 'application/json; charset=utf-8'});
     res.end(JSON.stringify({code, message, data: null}));

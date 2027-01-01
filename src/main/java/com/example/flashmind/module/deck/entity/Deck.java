@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 
 import java.time.LocalDateTime;
 
+/** 卡组表的持久化对象，userId 标识卡组所有者。 */
 @TableName("deck")
 public class Deck {
     @TableId(type = IdType.AUTO)

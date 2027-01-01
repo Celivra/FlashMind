@@ -6,6 +6,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+/** 模拟浏览器预检请求，检查生成接口允许的本地开发来源。 */
 @org.springframework.boot.test.context.SpringBootTest
 class GenerationCorsTest {
     @org.springframework.beans.factory.annotation.Autowired

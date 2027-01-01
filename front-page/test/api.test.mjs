@@ -5,6 +5,7 @@ import {runInNewContext} from 'node:vm';
 
 const source = readFileSync(new URL('../js/api.js', import.meta.url), 'utf8');
 
+// 为每个用例创建独立的浏览器环境，模拟本地会话、页面跳转和网络请求。
 function client(fetch, port = '5173') {
   const storage = new Map([['fm_token', 'token7'], ['fm_user', '{}']]);
   const location = {port, pathname: '/pages/generation.html'};

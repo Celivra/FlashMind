@@ -3,6 +3,7 @@ const API_BASE = location.port === '5500' ? 'http://localhost:8080' : '';
 
 function getToken() { return localStorage.getItem('fm_token'); }
 
+// 统一处理登录凭证和响应格式。调用方直接使用 data，失败时捕获异常。
 async function api(path, options = {}) {
   const headers = new Headers(options.headers);
   if (options.body != null && !headers.has('Content-Type')) {
@@ -16,6 +17,7 @@ async function api(path, options = {}) {
   const res = await fetch(API_BASE + path, { ...options, headers });
   const body = await res.json().catch(() => null);
   if (res.status === 401 || body?.code === 401) {
+    // 旧请求可能在重新登录后才返回 401，不能清除新会话。
     if (token === getToken()) {
       clearSession();
       if (!location.pathname.endsWith('login.html')) location.href = 'login.html';
@@ -39,6 +41,7 @@ function clearSession() {
 function currentUser() {
   try { return JSON.parse(localStorage.getItem('fm_user')); } catch { return null; }
 }
+// 这里只检查本地是否有令牌，令牌是否有效由后端校验。
 function requireLogin() {
   if (!getToken()) { location.href = 'login.html'; }
 }

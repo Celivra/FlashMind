@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 
+/** 签发和校验登录令牌。使用稳定的用户主键作为 subject，用户名作为附加信息。 */
 @Component
 public class JwtUtil {
     private final SecretKey key;
@@ -34,6 +35,7 @@ public class JwtUtil {
                 .compact();
     }
 
+    /** 验签并检查过期时间后才返回令牌声明。 */
     public Claims parse(String token) {
         return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
     }

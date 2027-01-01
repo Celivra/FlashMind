@@ -7,6 +7,7 @@ import com.example.flashmind.module.user.UserService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
+/** 注册和登录返回令牌及用户资料，个人资料与密码操作仅面向当前登录用户。 */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {

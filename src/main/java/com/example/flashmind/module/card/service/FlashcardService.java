@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/** 处理手动制卡及 AI 草稿入库。闪卡的访问权限由所属卡组决定。 */
 @Service
 public class FlashcardService extends ServiceImpl<FlashcardMapper, Flashcard> implements CardBatchWriter {
     private final DeckMapper deckMapper;
@@ -94,6 +95,7 @@ public class FlashcardService extends ServiceImpl<FlashcardMapper, Flashcard> im
                 .eq(Flashcard::getId, cardId).last("FOR UPDATE"));
         if (card == null) throw new BizException(404, "闪卡不存在");
         mustOwnDeck(userId, card.getDeckId());
+        // 只清理这张卡的学习数据，保留可能被其他闪卡引用的生成记录。
         baseMapper.deleteReviews(cardId);
         baseMapper.deleteProgress(cardId);
         removeById(cardId);
@@ -128,6 +130,7 @@ public class FlashcardService extends ServiceImpl<FlashcardMapper, Flashcard> im
         return deck;
     }
 
+    /** 先根据闪卡找到真实卡组，再校验归属，避免依赖客户端传来的卡组 ID。 */
     private Flashcard mustOwnCard(Long userId, Long cardId) {
         Flashcard card = getById(cardId);
         if (card == null) throw new BizException(404, "闪卡不存在");

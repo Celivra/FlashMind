@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+/** 认证请求与响应的数据结构。返回用户资料时通过 UserVO 排除密码哈希。 */
 public class AuthDtos {
     public record RegisterRequest(
             @NotBlank @Size(min = 3, max = 50) String username,

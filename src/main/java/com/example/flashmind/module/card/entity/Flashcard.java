@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 
 import java.time.LocalDateTime;
 
+/** 闪卡通过 deckId 归属卡组。sourceType 为 0 表示手动创建，为 1 表示 AI 生成。 */
 @TableName("flashcard")
 public class Flashcard {
     @TableId(type = IdType.AUTO)

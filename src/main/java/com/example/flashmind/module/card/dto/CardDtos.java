@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 
 import java.util.List;
 
+/** 定义手动制卡的请求校验和返回字段。批量创建时逐条校验问答内容。 */
 public class CardDtos {
     public record CardCreateRequest(@NotBlank @Size(max = 5000) String question,
                                     @NotBlank @Size(max = 8000) String answer) {}

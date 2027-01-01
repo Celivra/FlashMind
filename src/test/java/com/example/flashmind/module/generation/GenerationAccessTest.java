@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+/** 隔离数据库依赖，检查请求身份切换及写入生成记录前的卡组权限校验。 */
 class GenerationAccessTest {
     @AfterEach
     void clearLogin() {

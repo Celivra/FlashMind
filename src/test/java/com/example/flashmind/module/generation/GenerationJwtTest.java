@@ -13,6 +13,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+/** 让请求经过真实安全过滤链，用模拟 Mapper 验证查询所用的用户 ID。 */
 @SpringBootTest
 class GenerationJwtTest {
     @Autowired WebApplicationContext context;

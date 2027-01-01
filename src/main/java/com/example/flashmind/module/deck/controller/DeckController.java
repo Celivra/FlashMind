@@ -11,6 +11,7 @@ import com.example.flashmind.module.user.security.LoginUserHolder;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
+/** 卡组管理入口。客户端提供目标卡组 ID，服务端从当前会话确定操作用户。 */
 @RestController
 @RequestMapping("/api/decks")
 public class DeckController {

@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 
 import java.time.LocalDateTime;
 
+/** 用户表实体。password 保存编码后的密码，接口返回资料时使用 UserVO。 */
 @TableName("user")
 public class User {
     @TableId(type = IdType.AUTO)

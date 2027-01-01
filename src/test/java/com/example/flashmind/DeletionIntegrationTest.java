@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
     "INSERT INTO review_record (user_id,flashcard_id,progress_id,review_type,rating,old_interval,new_interval,next_review_date) " +
         "SELECT user_id,flashcard_id,id,0,2,0,1,CURRENT_DATE FROM learning_progress WHERE id IN (101,102,201)"
 })
+/** 在独立 MySQL 库验证删除顺序、权限与事务回滚。每个用例在测试事务内创建关联数据。 */
 class DeletionIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired FlashcardService cards;

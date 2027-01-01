@@ -2,28 +2,33 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FlashMind 登录</title>
+  <link rel="stylesheet" href="../css/theme.css">
+  <script defer src="../js/theme.js"></script>
   <link rel="stylesheet" href="../css/common.css">
 </head>
-<body>
+<body class="auth-page">
+  <canvas id="sky" aria-hidden="true"></canvas>
   <div class="auth-container">
-    <h1>FlashMind</h1>
+    <h1 class="brand"><span class="logo"><i data-icon="bolt"></i></span>FlashMind</h1>
+    <!-- 两个表单共用消息区域，标签切换由 auth.js 处理。 -->
     <div class="tabs">
       <button class="tab active" id="tab-login">登录</button>
       <button class="tab" id="tab-register">注册</button>
     </div>
 
     <form id="form-login">
-      <input type="text" id="login-username" placeholder="用户名" required>
-      <input type="password" id="login-password" placeholder="密码" required>
+      <input type="text" id="login-username" aria-label="用户名" placeholder="用户名" required>
+      <input type="password" id="login-password" aria-label="密码" placeholder="密码" required>
       <button type="submit" class="btn-primary">登录</button>
     </form>
 
     <form id="form-register" style="display:none">
-      <input type="text" id="reg-username" placeholder="用户名（3-50位）" required>
-      <input type="password" id="reg-password" placeholder="密码（至少6位）" required>
-      <input type="text" id="reg-nickname" placeholder="昵称（可选）">
-      <input type="email" id="reg-email" placeholder="邮箱（可选）">
+      <input type="text" id="reg-username" aria-label="用户名（3-50位）" placeholder="用户名（3-50位）" required>
+      <input type="password" id="reg-password" aria-label="密码（至少6位）" placeholder="密码（至少6位）" required>
+      <input type="text" id="reg-nickname" aria-label="昵称（可选）" placeholder="昵称（可选）">
+      <input type="email" id="reg-email" aria-label="邮箱（可选）" placeholder="邮箱（可选）">
       <button type="submit" class="btn-primary">注册</button>
     </form>
 

@@ -2,32 +2,37 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>闪卡管理 - FlashMind</title>
+  <link rel="stylesheet" href="../css/theme.css">
+  <script defer src="../js/theme.js"></script>
   <link rel="stylesheet" href="../css/common.css">
 </head>
 <body>
-  <header class="topbar">
-    <span class="brand">FlashMind</span>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <header><nav>
+    <a href="decks.html" class="brand"><span class="logo"><i data-icon="bolt"></i></span>FlashMind</a>
     <a href="decks.html" class="btn-link">← 返回卡组</a>
-    <span id="deck-title"></span>
-  </header>
+
+  </nav></header>
 
   <main class="container">
     <div class="section-head">
-      <h2>闪卡列表</h2>
-      <a id="generate-cards" class="btn-link">AI 生成闪卡</a>
+      <div class="heading"><span id="deck-title"></span><h2>闪卡列表</h2></div>
+      <a id="generate-cards" class="btn-link"><i data-icon="stars"></i>AI 生成闪卡</a>
       <button class="btn-primary" onclick="openCardModal()">+ 新建闪卡</button>
     </div>
     <div id="card-list"></div>
     <div id="card-pagination" class="pagination"></div>
   </main>
 
+  <!-- 新建和编辑共用此弹窗，隐藏字段保存正在编辑的闪卡 ID。 -->
   <div id="card-modal" class="modal-mask" style="display:none">
     <div class="modal modal-wide">
       <h3 id="card-modal-title">新建闪卡</h3>
       <input type="hidden" id="card-id">
-      <textarea id="card-question" placeholder="问题（正面）" rows="4"></textarea>
-      <textarea id="card-answer" placeholder="答案（背面）" rows="6"></textarea>
+      <textarea id="card-question" aria-label="问题（正面）" placeholder="问题（正面）" rows="4"></textarea>
+      <textarea id="card-answer" aria-label="答案（背面）" placeholder="答案（背面）" rows="6"></textarea>
       <div class="modal-actions">
         <button class="btn-primary" onclick="saveCard()">保存</button>
         <button class="btn-link" onclick="closeCardModal()">取消</button>
